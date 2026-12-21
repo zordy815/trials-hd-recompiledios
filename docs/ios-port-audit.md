@@ -99,3 +99,12 @@ An initial SDK patch has been authored at `patches/rexglue-sdk/0001-sdl-touch-ev
 The SDL3 submodule revision pinned by ReXGlue v0.10.0 defines all four finger event constants and the `SDL_TouchFingerEvent` fields used by the patch.
 
 **Status:** patch file committed to the project branch, but it has not yet been applied to a local SDK checkout or verified with `git apply --check`, a compiler, or a running app. It is input plumbing only; the game's visible touch-control overlay, multitouch gamepad mapping, configurable layout, and iOS window/surface integration are still not implemented.
+
+
+## Follow-up: initial SDL multitouch event plumbing
+
+Added `patches/rexglue-sdk/0001-sdl-touch-events.patch` against the pinned ReXGlue v0.10.0 source files. It routes SDL finger down, motion, up, and canceled events from the SDL app context into the existing `Window::OnTouchEvent` listener path, and maps SDL's (touch device, finger) identity to stable active pointer IDs so simultaneous fingers remain distinct.
+
+The patch uses the SDK's existing `TouchEvent` abstraction and scales normalized SDL coordinates to physical window pixels. It does not yet implement Trials HD's on-screen throttle, brake, or lean controls, nor a configurable touch layout.
+
+Verification: patch file is committed and its referenced source paths and API symbols were inspected at the exact SDK pin. It has not been applied by `git apply`, compiled, or runtime-tested; it must be build-verified before being treated as working code.
