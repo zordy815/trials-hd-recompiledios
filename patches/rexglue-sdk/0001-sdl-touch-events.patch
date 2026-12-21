@@ -17,11 +17,19 @@ diff --git a/src/ui/window_sdl.cpp b/src/ui/window_sdl.cpp
 index 2251429b7f5c0791262a6d3a866bf039c952b1d0..0000000000000000000000000000000000000000 100644
 --- a/src/ui/window_sdl.cpp
 +++ b/src/ui/window_sdl.cpp
-@@ -218,0 +219,1 @@
+@@ -209,0 +210,4 @@
 +  CancelActiveTouches();
-@@ -479,2 +479,3 @@
++  if (destruction_receiver.IsWindowDestroyed()) {
++    return;
++  }
+@@ -218,0 +219,1 @@
++  touch_pointer_ids_.clear();
+@@ -479,2 +479,6 @@
      case SDL_EVENT_WINDOW_FOCUS_LOST:
 +      CancelActiveTouches();
++      if (destruction_receiver.IsWindowDestroyed()) {
++        break;
++      }
        OnFocusUpdate(false, destruction_receiver);
 @@ -590,0 +591,90 @@
 +void WindowSDL::CancelActiveTouches() {
