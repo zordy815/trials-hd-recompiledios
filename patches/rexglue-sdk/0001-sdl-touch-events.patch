@@ -5,10 +5,10 @@ index 71e74732360a55bebae436bde0c0f104d8de09bd..00000000000000000000000000000000
 @@ -17,0 +18,2 @@
 +#include <map>
 +#include <utility>
-@@ -42,0 +43,2 @@
+@@ -42,0 +45,2 @@
 +  void HandleTouchEvent(SDL_Event& event);
 +  void CancelActiveTouches();
-@@ -85,0 +86,4 @@
+@@ -85,0 +90,4 @@
 +  // SDL touch IDs are 64-bit and scoped to a touch device. Map the pair to
 +  // the 32-bit pointer IDs used by the UI event abstraction.
 +  std::map<std::pair<SDL_TouchID, SDL_FingerID>, uint32_t> touch_pointer_ids_;
@@ -22,16 +22,16 @@ index 2251429b7f5c0791262a6d3a866bf039c952b1d0..00000000000000000000000000000000
 +  if (destruction_receiver.IsWindowDestroyed()) {
 +    return;
 +  }
-@@ -218,0 +219,1 @@
+@@ -218,0 +223,1 @@
 +  touch_pointer_ids_.clear();
-@@ -479,2 +479,6 @@
+@@ -479,2 +484,6 @@
      case SDL_EVENT_WINDOW_FOCUS_LOST:
 +      CancelActiveTouches();
 +      if (destruction_receiver.IsWindowDestroyed()) {
 +        break;
 +      }
        OnFocusUpdate(false, destruction_receiver);
-@@ -590,0 +591,90 @@
+@@ -590,0 +600,90 @@
 +void WindowSDL::CancelActiveTouches() {
 +  if (touch_pointer_ids_.empty()) {
 +    return;
