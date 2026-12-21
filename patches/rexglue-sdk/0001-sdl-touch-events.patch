@@ -120,7 +120,7 @@ diff --git a/src/ui/windowed_app_context_sdl.cpp b/src/ui/windowed_app_context_s
 index dc0b4c2ead4c0b61a160f2f59329ccc19ee3a07a..0000000000000000000000000000000000000000 100644
 --- a/src/ui/windowed_app_context_sdl.cpp
 +++ b/src/ui/windowed_app_context_sdl.cpp
-@@ -172,0 +173,9 @@
+@@ -177,0 +178,9 @@
 +    case SDL_EVENT_FINGER_DOWN:
 +    case SDL_EVENT_FINGER_UP:
 +    case SDL_EVENT_FINGER_MOTION:
