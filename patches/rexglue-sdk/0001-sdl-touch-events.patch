@@ -1,0 +1,133 @@
+diff --git a/include/rex/ui/window_sdl.h b/include/rex/ui/window_sdl.h
+index 71e74732360a55bebae436bde0c0f104d8de09bd..0000000000000000000000000000000000000000 100644
+--- a/include/rex/ui/window_sdl.h
++++ b/include/rex/ui/window_sdl.h
+@@ -10,6 +10,7 @@
+ 
+ #include <atomic>
+ #include <cstdint>
++#include <map>
+ #include <memory>
+ #include <string_view>
+ 
+@@ -34,6 +35,7 @@ class WindowSDL final : public Window {
+   void HandleKeyEvent(SDL_Event& event);
+   void HandleTextInputEvent(SDL_Event& event);
+   void HandleMouseEvent(SDL_Event& event);
++  void HandleTouchEvent(SDL_Event& event);
+   void HandleDropEvent(SDL_Event& event);
+   void HandlePaintEvent();
+ 
+@@ -69,6 +71,10 @@ class WindowSDL final : public Window {
+   std::atomic<bool> paint_pending_{false};
+   // Auto-hide cursor bookkeeping (CursorVisibility::kAutoHidden).
+   SDL_TimerID cursor_hide_timer_ = 0;
++  // SDL touch IDs are 64-bit and scoped to a touch device. Map the pair to
++  // the 32-bit pointer IDs used by the UI event abstraction.
++  std::map<std::pair<SDL_TouchID, SDL_FingerID>, uint32_t> touch_pointer_ids_;
++  uint32_t next_touch_pointer_id_ = 1;
+ };
+ 
+ }  // namespace rex::ui
+diff --git a/src/ui/window_sdl.cpp b/src/ui/window_sdl.cpp
+index 2251429b7f5c0791262a6d3a866bf039c952b1d0..0000000000000000000000000000000000000000 100644
+--- a/src/ui/window_sdl.cpp
++++ b/src/ui/window_sdl.cpp
+@@ -197,4 +197,55 @@ void WindowSDL::HandleMouseEvent(SDL_Event& event) {
+   }
+ }
+ 
++void WindowSDL::HandleTouchEvent(SDL_Event& event) {
++  if (!sdl_window_) {
++    return;
++  }
++
++  // SDL reports touch positions normalized to the window; UI listeners use
++  // physical pixels, matching the mouse event coordinate contract.
++  int pixel_width = 0;
++  int pixel_height = 0;
++  if (!SDL_GetWindowSizeInPixels(sdl_window_, &pixel_width, &pixel_height) ||
++      pixel_width <= 0 || pixel_height <= 0) {
++    return;
++  }
++
++  const auto key = std::make_pair(event.tfinger.touchID, event.tfinger.fingerID);
++  uint32_t pointer_id = TouchEvent::kPointerIDNone;
++  TouchEvent::Action action;
++
++  switch (event.type) {
++    case SDL_EVENT_FINGER_DOWN: {
++      // Ignore a duplicate down for an already-tracked finger rather than
++      // replacing its pointer identity while listeners still hold it.
++      if (touch_pointer_ids_.contains(key)) {
++        return;
++      }
++      auto pointer_is_active = [this](uint32_t candidate) {
++        return std::any_of(touch_pointer_ids_.begin(), touch_pointer_ids_.end(),
++                           [candidate](const auto& entry) {
++                             return entry.second == candidate;
++                           });
++      };
++      pointer_id = next_touch_pointer_id_++;
++      while (pointer_id == TouchEvent::kPointerIDNone || pointer_is_active(pointer_id)) {
++        pointer_id = next_touch_pointer_id_++;
++      }
++      next_touch_pointer_id_ = pointer_id + 1;
++      touch_pointer_ids_.emplace(key, pointer_id);
++      action = TouchEvent::Action::kDown;
++      break;
++    }
++    case SDL_EVENT_FINGER_MOTION: {
++      const auto it = touch_pointer_ids_.find(key);
++      if (it == touch_pointer_ids_.end()) {
++        return;
++      }
++      pointer_id = it->second;
++      action = TouchEvent::Action::kMove;
++      break;
++    }
++    case SDL_EVENT_FINGER_UP:
++    case SDL_EVENT_FINGER_CANCELED: {
++      const auto it = touch_pointer_ids_.find(key);
++      if (it == touch_pointer_ids_.end()) {
++        return;
++      }
++      pointer_id = it->second;
++      action = event.type == SDL_EVENT_FINGER_UP ? TouchEvent::Action::kUp
++                                                  : TouchEvent::Action::kCancel;
++      // Remove before notifying listeners: a listener may close and destroy
++      // this window while handling the release.
++      touch_pointer_ids_.erase(it);
++      break;
++    }
++    default:
++      return;
++  }
++
++  TouchEvent touch(this, pointer_id, action, event.tfinger.x * float(pixel_width),
++                   event.tfinger.y * float(pixel_height));
++  WindowDestructionReceiver destruction_receiver(this);
++  OnTouchEvent(touch, destruction_receiver);
++}
++
+ }  // namespace rex::ui
+diff --git a/src/ui/windowed_app_context_sdl.cpp b/src/ui/windowed_app_context_sdl.cpp
+index dc0b4c2ead4c0b61a160f2f59329ccc19ee3a07a..0000000000000000000000000000000000000000 100644
+--- a/src/ui/windowed_app_context_sdl.cpp
++++ b/src/ui/windowed_app_context_sdl.cpp
+@@ -153,6 +153,13 @@ void SDLWindowedAppContext::ProcessEvent(SDL_Event& event) {
+       }
+       break;
+     }
++    case SDL_EVENT_FINGER_DOWN:
++    case SDL_EVENT_FINGER_UP:
++    case SDL_EVENT_FINGER_MOTION:
++    case SDL_EVENT_FINGER_CANCELED: {
++      if (WindowSDL* window = GetWindow(event.tfinger.windowID)) {
++        window->HandleTouchEvent(event);
++      }
++      break;
++    }
+     case SDL_EVENT_DROP_FILE: {
+       if (WindowSDL* window = GetWindow(event.drop.windowID)) {
+         window->HandleDropEvent(event);
