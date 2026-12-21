@@ -86,3 +86,16 @@ These findings replace earlier generic upstream observations that referenced a n
 - iOS app bundle: not produced.
 - iPhone/iPad runtime, rendering, audio, touch, persistence, and lifecycle tests: not run.
 - Signed IPA: not produced.
+
+## First SDK implementation patch
+
+An initial SDK patch has been authored at `patches/rexglue-sdk/0001-sdl-touch-events.patch`, against the exact v0.10.0 source paths and blob IDs:
+
+- Adds SDL finger down/up/motion/canceled events to the SDL windowed context dispatch.
+- Maps each SDL touch-device/finger pair to a stable UI pointer ID, preserving simultaneous active fingers.
+- Converts normalized SDL coordinates to physical window pixels and forwards the existing `TouchEvent` type through `Window::OnTouchEvent`.
+- Uses the existing `WindowInputListener::OnTouchEvent` / `ImGuiDrawer::OnTouchEvent` path rather than inventing a parallel UI event API.
+
+The SDL3 submodule revision pinned by ReXGlue v0.10.0 defines all four finger event constants and the `SDL_TouchFingerEvent` fields used by the patch.
+
+**Status:** patch file committed to the project branch, but it has not yet been applied to a local SDK checkout or verified with `git apply --check`, a compiler, or a running app. It is input plumbing only; the game's visible touch-control overlay, multitouch gamepad mapping, configurable layout, and iOS window/surface integration are still not implemented.
