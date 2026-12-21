@@ -19,7 +19,7 @@ index 2251429b7f5c0791262a6d3a866bf039c952b1d0..00000000000000000000000000000000
 +++ b/src/ui/window_sdl.cpp
 @@ -218,0 +219,1 @@
 +  CancelActiveTouches();
-@@ -590,0 +591,89 @@
+@@ -590,0 +591,90 @@
 +void WindowSDL::CancelActiveTouches() {
 +  if (touch_pointer_ids_.empty()) {
 +    return;
@@ -110,6 +110,10 @@ index 2251429b7f5c0791262a6d3a866bf039c952b1d0..00000000000000000000000000000000
 +  OnTouchEvent(touch, destruction_receiver);
 +}
 +
+@@ -479,2 +479,3 @@
+     case SDL_EVENT_WINDOW_FOCUS_LOST:
++      CancelActiveTouches();
+       OnFocusUpdate(false, destruction_receiver);
 diff --git a/src/ui/windowed_app_context_sdl.cpp b/src/ui/windowed_app_context_sdl.cpp
 index dc0b4c2ead4c0b61a160f2f59329ccc19ee3a07a..0000000000000000000000000000000000000000 100644
 --- a/src/ui/windowed_app_context_sdl.cpp
