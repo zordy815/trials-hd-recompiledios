@@ -143,3 +143,12 @@ The updated SDK patch now:
 5. Preserves existing keyboard, mouse, and controller paths; no changes were made to the SDL controller driver's event handling.
 
 **Phase 2 verification gate:** the patch is committed, and its exact target files plus SDL/ReXGlue API signatures have been inspected. No local SDK checkout is available in this workflow, so `git apply --check`, C++ compilation, and runtime multitouch/interruption tests have not been performed. Do not treat the patch as build-verified yet.
+
+
+## Patch revision note
+
+The SDL touch patch was rewritten as small, zero-context insertion hunks after reviewing the exact pinned source line locations. This avoids ambiguous context around window teardown and keeps the public `HandleTouchEvent` entry point accessible to `SDLWindowedAppContext`, while `CancelActiveTouches` remains private.
+
+The current patch revision forwards four SDL finger event types, allocates distinct pointer IDs per active device/finger pair, translates normalized coordinates to drawable pixels, and sends cancellation for all tracked touches on focus loss and normal window close. Existing keyboard, mouse, and controller paths are left unchanged.
+
+The patch file's unified-diff insertion counts were checked programmatically. This is a format/count sanity check only, **not** equivalent to `git apply --check`. A local checkout of the exact pinned submodule is still required to verify applicability, compile the SDK, and test real multitouch behavior.
