@@ -34,7 +34,7 @@ jobs:
       - name: Check and apply SDK patch
         shell: bash
         run: |
-          git -C thirdparty/rexglue-sdk apply --unidiff-zero --unidiff-zero --check "$GITHUB_WORKSPACE/patches/rexglue-sdk/0001-sdl-touch-events.patch"
-          git -C thirdparty/rexglue-sdk apply "$GITHUB_WORKSPACE/patches/rexglue-sdk/0001-sdl-touch-events.patch"
+          git -C thirdparty/rexglue-sdk apply --unidiff-zero --check "$GITHUB_WORKSPACE/patches/rexglue-sdk/0001-sdl-touch-events.patch"
+          git -C thirdparty/rexglue-sdk apply --unidiff-zero "$GITHUB_WORKSPACE/patches/rexglue-sdk/0001-sdl-touch-events.patch"
           git -C thirdparty/rexglue-sdk diff --check
           git -C thirdparty/rexglue-sdk diff --name-only
