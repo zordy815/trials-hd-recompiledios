@@ -1,0 +1,40 @@
+name: ReXGlue SDK patch check
+
+on:
+  push:
+    branches:
+      - ios-port
+    paths:
+      - "patches/rexglue-sdk/**"
+      - ".github/workflows/rexglue-sdk-patch-check.yml"
+      - ".gitmodules"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-sdk-patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project and pinned submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify pinned ReXGlue revision
+        shell: bash
+        run: |
+          expected="c94f5ebdcb3c9d1a460ca48e04f9758448f8d518"
+          actual="$(git -C thirdparty/rexglue-sdk rev-parse HEAD)"
+          echo "Expected ReXGlue: $expected"
+          echo "Checked out ReXGlue: $actual"
+          test "$actual" = "$expected"
+
+      - name: Check and apply SDK patch
+        shell: bash
+        run: |
+          git -C thirdparty/rexglue-sdk apply --check "$GITHUB_WORKSPACE/patches/rexglue-sdk/0001-sdl-touch-events.patch"
+          git -C thirdparty/rexglue-sdk apply "$GITHUB_WORKSPACE/patches/rexglue-sdk/0001-sdl-touch-events.patch"
+          git -C thirdparty/rexglue-sdk diff --check
+          git -C thirdparty/rexglue-sdk diff --name-only
