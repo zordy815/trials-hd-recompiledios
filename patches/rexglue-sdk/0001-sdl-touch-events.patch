@@ -16,6 +16,8 @@ diff --git a/src/ui/window_sdl.cpp b/src/ui/window_sdl.cpp
 index 2251429b7f5c0791262a6d3a866bf039c952b1d0..0000000000000000000000000000000000000000 100644
 --- a/src/ui/window_sdl.cpp
 +++ b/src/ui/window_sdl.cpp
+@@ -1,0 +1,1 @@
++#include <algorithm>
 @@ -218,0 +219,1 @@
 +  touch_pointer_ids_.clear();
 @@ -590,0 +591,73 @@
