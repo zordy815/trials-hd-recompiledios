@@ -2,41 +2,21 @@ diff --git a/include/rex/ui/window_sdl.h b/include/rex/ui/window_sdl.h
 index 71e74732360a55bebae436bde0c0f104d8de09bd..0000000000000000000000000000000000000000 100644
 --- a/include/rex/ui/window_sdl.h
 +++ b/include/rex/ui/window_sdl.h
-@@ -10,6 +10,7 @@
- 
- #include <atomic>
- #include <cstdint>
+@@ -17,0 +18,2 @@
 +#include <map>
- #include <memory>
- #include <string_view>
- 
-@@ -34,6 +35,7 @@ class WindowSDL final : public Window {
-   void HandleKeyEvent(SDL_Event& event);
-   void HandleTextInputEvent(SDL_Event& event);
-   void HandleMouseEvent(SDL_Event& event);
++#include <utility>
+@@ -42,0 +43,1 @@
 +  void HandleTouchEvent(SDL_Event& event);
-   void HandleDropEvent(SDL_Event& event);
-   void HandlePaintEvent();
- 
-@@ -69,6 +71,10 @@ class WindowSDL final : public Window {
-   std::atomic<bool> paint_pending_{false};
-   // Auto-hide cursor bookkeeping (CursorVisibility::kAutoHidden).
-   SDL_TimerID cursor_hide_timer_ = 0;
+@@ -85,0 +86,4 @@
 +  // SDL touch IDs are 64-bit and scoped to a touch device. Map the pair to
 +  // the 32-bit pointer IDs used by the UI event abstraction.
 +  std::map<std::pair<SDL_TouchID, SDL_FingerID>, uint32_t> touch_pointer_ids_;
 +  uint32_t next_touch_pointer_id_ = 1;
- };
- 
- }  // namespace rex::ui
 diff --git a/src/ui/window_sdl.cpp b/src/ui/window_sdl.cpp
 index 2251429b7f5c0791262a6d3a866bf039c952b1d0..0000000000000000000000000000000000000000 100644
 --- a/src/ui/window_sdl.cpp
 +++ b/src/ui/window_sdl.cpp
-@@ -197,4 +197,55 @@ void WindowSDL::HandleMouseEvent(SDL_Event& event) {
-   }
- }
- 
+@@ -590,0 +591,73 @@
 +void WindowSDL::HandleTouchEvent(SDL_Event& event) {
 +  if (!sdl_window_) {
 +    return;
@@ -110,15 +90,11 @@ index 2251429b7f5c0791262a6d3a866bf039c952b1d0..00000000000000000000000000000000
 +  OnTouchEvent(touch, destruction_receiver);
 +}
 +
- }  // namespace rex::ui
 diff --git a/src/ui/windowed_app_context_sdl.cpp b/src/ui/windowed_app_context_sdl.cpp
 index dc0b4c2ead4c0b61a160f2f59329ccc19ee3a07a..0000000000000000000000000000000000000000 100644
 --- a/src/ui/windowed_app_context_sdl.cpp
 +++ b/src/ui/windowed_app_context_sdl.cpp
-@@ -153,6 +153,13 @@ void SDLWindowedAppContext::ProcessEvent(SDL_Event& event) {
-       }
-       break;
-     }
+@@ -171,0 +172,9 @@
 +    case SDL_EVENT_FINGER_DOWN:
 +    case SDL_EVENT_FINGER_UP:
 +    case SDL_EVENT_FINGER_MOTION:
@@ -128,6 +104,3 @@ index dc0b4c2ead4c0b61a160f2f59329ccc19ee3a07a..00000000000000000000000000000000
 +      }
 +      break;
 +    }
-     case SDL_EVENT_DROP_FILE: {
-       if (WindowSDL* window = GetWindow(event.drop.windowID)) {
-         window->HandleDropEvent(event);
