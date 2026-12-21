@@ -71,7 +71,7 @@ index 2251429b7f5c0791262a6d3a866bf039c952b1d0..00000000000000000000000000000000
 +    case SDL_EVENT_FINGER_DOWN: {
 +      // Ignore a duplicate down for an already-tracked finger rather than
 +      // replacing its pointer identity while listeners still hold it.
-+      if (touch_pointer_ids_.contains(key)) {
++      if (touch_pointer_ids_.find(key) != touch_pointer_ids_.end()) {
 +        return;
 +      }
 +      auto pointer_is_active = [this](uint32_t candidate) {
