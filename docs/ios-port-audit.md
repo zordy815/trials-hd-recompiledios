@@ -14,7 +14,7 @@ This document records source-level findings from the current project. It is an a
 ## Build and SDK integration
 
 - Root `CMakeLists.txt` calls `project(trials_hd LANGUAGES CXX OBJC OBJCXX)` for all Apple builds, but the target is still created with `add_executable`; there is no iOS bundle configuration.
-- The project includes `cmake/sdk_patches.cmake`. It applies sorted `patches/rexglue-sdk/*.patch` files to the SDK submodule. No patch file was present at the expected paths during this audit, so the patch directory is currently only an integration mechanism, not a verified implementation.
+- The project includes `cmake/sdk_patches.cmake`. It applies sorted `patches/rexglue-sdk/*.patch` files to the SDK submodule. The patch directory is an active SDK adaptation mechanism. The first touch-event patch is present, but remains un-applied and uncompiled until checked against a local SDK checkout.
 - `generated/rexglue.cmake` adds the SDK from `REXSDK_DIR`, links `rex::runtime`, and invokes `rexglue_configure_target`.
 - The exact SDK gitlink in this branch is `c94f5ebdcb3c9d1a460ca48e04f9758448f8d518`, which is ReXGlue v0.10.0 (release commit dated 2026-08-21). The audit below is pinned to that exact source revision.
 - `CMakePresets.json` has Linux, macOS, and Emscripten presets; no iOS preset.
@@ -89,7 +89,7 @@ These findings replace earlier generic upstream observations that referenced a n
 
 ## First SDK implementation patch
 
-An initial SDK patch has been authored at `patches/rexglue-sdk/0001-sdl-touch-events.patch`, against the exact v0.10.0 source paths and blob IDs:
+An SDK touch-event patch is maintained at `patches/rexglue-sdk/0001-sdl-touch-events.patch`, targeting the exact v0.10.0 source paths and blob IDs:
 
 - Adds SDL finger down/up/motion/canceled events to the SDL windowed context dispatch.
 - Maps each SDL touch-device/finger pair to a stable UI pointer ID, preserving simultaneous active fingers.
@@ -103,8 +103,8 @@ The SDL3 submodule revision pinned by ReXGlue v0.10.0 defines all four finger ev
 
 ## Follow-up: initial SDL multitouch event plumbing
 
-Added `patches/rexglue-sdk/0001-sdl-touch-events.patch` against the pinned ReXGlue v0.10.0 source files. It routes SDL finger down, motion, up, and canceled events from the SDL app context into the existing `Window::OnTouchEvent` listener path, and maps SDL's (touch device, finger) identity to stable active pointer IDs so simultaneous fingers remain distinct.
+Updated `patches/rexglue-sdk/0001-sdl-touch-events.patch` against the pinned ReXGlue v0.10.0 source files. It routes SDL finger down, motion, up, and canceled events from the SDL app context into the existing `Window::OnTouchEvent` listener path, and maps SDL's (touch device, finger) identity to stable active pointer IDs so simultaneous fingers remain distinct. It also emits cancellation for every active pointer on window focus loss and before window destruction.
 
 The patch uses the SDK's existing `TouchEvent` abstraction and scales normalized SDL coordinates to physical window pixels. It does not yet implement Trials HD's on-screen throttle, brake, or lean controls, nor a configurable touch layout.
 
-Verification: patch file is committed and its referenced source paths and API symbols were inspected at the exact SDK pin. It has not been applied by `git apply`, compiled, or runtime-tested; it must be build-verified before being treated as working code.
+Verification: patch file is committed. Its target files, `TouchEvent` API, SDL finger event path, `WindowDestructionReceiver`, and the pinned SDL3 `SDL_GetWindowSizeInPixels` signature were inspected at the exact dependency revisions. The patch has not been applied by `git apply`, compiled, or runtime-tested; it must be build-verified before being treated as working code.
