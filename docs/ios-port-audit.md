@@ -59,3 +59,16 @@ This document records source-level findings from the current project. It is an a
 - iOS app bundle: not produced.
 - iPhone/iPad runtime, rendering, audio, touch, persistence, and lifecycle tests: not run.
 - Signed IPA: not produced.
+
+
+## SDK source findings (upstream ReXGlue)
+
+The upstream SDK source was inspected separately from the app repository:
+
+- `include/rex/platform.h` includes `TargetConditionals.h` but checks `TARGET_OS_MAC` first and defines only MAC, WIN32, Android, and Linux flags. There is no iOS platform flag; iOS needs to be distinguished before the macOS branch.
+- SDK root `CMakeLists.txt` sets the Apple deployment target to macOS 13.3, classifies every `APPLE` target as `mac-amd64` or `mac-arm64`, and explicitly rejects other platforms. An iOS preset alone cannot pass this platform setup.
+- `src/ui/sdl3/sdl3_ui_driver.cpp` creates an SDL window and has a `REX_PLATFORM_MAC`-guarded Metal view path. Its event dispatcher currently routes keyboard, text, mouse, window and drop events; it does not dispatch SDL finger/touch events into the ReXGlue input abstraction. A production touch overlay will need an explicit input path.
+- The UI driver has desktop window operations such as resizing, monitor selection, fullscreen modes, cursor and clipboard handling. iOS should use a constrained native window policy rather than pretending those desktop operations are supported.
+- The SDK's existing Metal view code is a macOS path. It does not establish a ready-made iOS presentation implementation.
+
+These findings are based on the inspected upstream files `CMakeLists.txt`, `include/rex/platform.h`, and `src/ui/sdl3/sdl3_ui_driver.cpp`. The project submodule revision still needs to be confirmed against the exact checked-out source before generating a patch.
