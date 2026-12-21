@@ -19,6 +19,16 @@ This document records source-level findings from the current project. It is an a
 - `thirdparty/rexglue-sdk` is a Git submodule. Its contents were not returned by the repository file endpoint, so SDK internals must be inspected in a checkout or via the upstream SDK repository before writing SDK patches.
 - `CMakePresets.json` has Linux, macOS, and Emscripten presets; no iOS preset.
 
+## App-level build findings
+
+Inspection of the current root `CMakeLists.txt` adds these concrete constraints:
+
+- The native app target is created with `add_executable` (with the Windows GUI-subsystem exception), not an iOS `.app` bundle target. There is no `MACOSX_BUNDLE`, iOS bundle identifier, Info.plist, asset catalog, or Xcode signing configuration in this file.
+- `TRIALSHD_WEBGPU` defaults to ON. If Dawn is not found, configuration invokes `tools/build_dawn.sh`, which is a desktop-oriented dependency build and is not an iOS dependency strategy.
+- The native plugin list starts with `xenos`; WebGPU is appended when enabled. The iOS build must make an explicit, validated renderer/dependency choice rather than inheriting desktop defaults.
+- The non-Windows runtime staging target copies shared runtime and GPU plugin libraries next to the executable. iOS packaging instead needs the correct frameworks/static linkage and bundle resource placement; this staging logic cannot simply be reused.
+- The current source list includes desktop-oriented helpers such as the virtual-pad harness and installer dialog. They should be conditionally excluded only after their actual iOS replacements and required runtime paths are identified.
+
 ## Graphics
 
 - `TrialsHdApp::OnPreSetup` defaults the native renderer to the `xenos` GPU plugin.
@@ -59,7 +69,6 @@ This document records source-level findings from the current project. It is an a
 - iOS app bundle: not produced.
 - iPhone/iPad runtime, rendering, audio, touch, persistence, and lifecycle tests: not run.
 - Signed IPA: not produced.
-
 
 ## SDK source findings (upstream ReXGlue)
 
