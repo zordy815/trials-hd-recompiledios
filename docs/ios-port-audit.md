@@ -108,3 +108,38 @@ Updated `patches/rexglue-sdk/0001-sdl-touch-events.patch` against the pinned ReX
 The patch uses the SDK's existing `TouchEvent` abstraction and scales normalized SDL coordinates to physical window pixels. It does not yet implement Trials HD's on-screen throttle, brake, or lean controls, nor a configurable touch layout.
 
 Verification: patch file is committed. Its target files, `TouchEvent` API, SDL finger event path, `WindowDestructionReceiver`, and the pinned SDL3 `SDL_GetWindowSizeInPixels` signature were inspected at the exact dependency revisions. The patch has not been applied by `git apply`, compiled, or runtime-tested; it must be build-verified before being treated as working code.
+
+
+## Phase 1 follow-up: platform adaptation matrix
+
+The pinned SDK source was re-opened at `c94f5ebdcb3c9d1a460ca48e04f9758448f8d518` to cross-check the iOS boundary.
+
+| Area | Existing SDL3 reuse | iOS-specific work still required |
+|---|---|---|
+| Window creation | Keep `SDL_CreateWindow`, SDL window IDs, sizing, and event queue. | iOS window flags/size policy, UIKit-owned lifecycle, orientation and safe-area behavior; remove desktop-only monitor/fullscreen assumptions. |
+| Native surface | SDL creates the native iOS window/view. | Add an iOS surface path and ensure the Vulkan/Metal surface is created from the iOS SDL window's Metal layer. The current source selects only Win32, macOS, or X11/Wayland. |
+| Graphics/presentation | Preserve the existing presenter and Vulkan renderer if the backend supports the iOS surface and loader. | Add iOS platform classification, MoltenVK/iOS loader linkage and bundle packaging; confirm swapchain/present behavior across background/foreground. The current Apple loader setup is not evidence of iOS support. |
+| Keyboard/controller | SDL3 keyboard and gamepad APIs remain available where hardware exists. | Treat hardware keyboard/controller as optional; do not make them prerequisites for play. |
+| Mouse | Keep SDL mouse events for supported iPad/pointing-device use. | Disable desktop cursor capture/warping and desktop-only mouse assumptions on iPhone. |
+| Touch | SDL3 already defines finger down/up/motion/canceled events and normalized coordinates. | Route those events into ReXGlue's existing `TouchEvent` listener abstraction; track multiple pointers and cancel on interruption. The current `SDLInputDriver` is a controller driver, not a touch-to-gamepad adapter. |
+| Filesystem | Keep `std::filesystem` for ordinary file operations. | Resolve all roots inside the iOS app sandbox; use Application Support for saves/config, Caches for regenerable data, and a deliberate user-import path for game packages. No executable-relative or current-working-directory assumptions. |
+| Lifecycle | Keep SDL's event loop and window focus notifications. | Handle SDL app background/foreground events, suspend/resume guest/audio/GPU safely, and recreate or refresh presentation resources as required. Current dispatcher has no explicit app-background/foreground handling. |
+
+Additional source-level checks:
+- `include/rex/platform.h` tests `TARGET_OS_MAC` before any iOS distinction, so iOS would currently be classified as `REX_PLATFORM_MAC`; add a more-specific iOS test before the macOS branch.
+- `src/ui/window_sdl.cpp` includes Cocoa/CoreFoundation and SDL Metal APIs for `REX_PLATFORM_MAC`, and includes X11 headers in its final `else`. An iOS macro must select a dedicated branch before either desktop path.
+- `include/rex/ui/surface.h` names its CAMetalLayer surface as macOS-only. The iOS surface type/ownership contract must be made explicit rather than silently treating iOS as macOS.
+- The pinned SDL3 `SDL_EventFilter` documentation says the return value of an event-watch callback is ignored. The SDK's controller event watch therefore does not drop finger events from the SDL queue; the missing path is the window-context dispatcher and UI listener forwarding, not an event-watch filter bug.
+- The pinned SDL3 `SDL_TouchFingerEvent` contains `touchID`, `fingerID`, normalized `x/y`, and `windowID`; the four finger event constants used by the patch exist in the pinned headers.
+- The SDK's `Window` already exposes `AddInputListener` / `RemoveInputListener` and has a protected `OnTouchEvent` dispatcher. The adaptation reuses this path; it does not create a parallel input API.
+
+## Phase 2 implementation status
+
+The updated SDK patch now:
+1. Declares an SDL touch handler and maps each `(touchID, fingerID)` pair to a stable 32-bit pointer ID.
+2. Routes finger down, motion, up, and canceled events from `SDLWindowedAppContext::ProcessEvent` to `WindowSDL`.
+3. Scales normalized finger coordinates using the SDL window's physical pixel dimensions before constructing the existing `TouchEvent`.
+4. Sends cancellation events for all tracked pointers when focus is lost and before the native SDL window is destroyed.
+5. Preserves existing keyboard, mouse, and controller paths; no changes were made to the SDL controller driver's event handling.
+
+**Phase 2 verification gate:** the patch is committed, and its exact target files plus SDL/ReXGlue API signatures have been inspected. No local SDK checkout is available in this workflow, so `git apply --check`, C++ compilation, and runtime multitouch/interruption tests have not been performed. Do not treat the patch as build-verified yet.
