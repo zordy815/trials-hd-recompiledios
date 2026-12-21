@@ -5,8 +5,9 @@ index 71e74732360a55bebae436bde0c0f104d8de09bd..00000000000000000000000000000000
 @@ -17,0 +18,2 @@
 +#include <map>
 +#include <utility>
-@@ -42,0 +43,1 @@
+@@ -42,0 +43,2 @@
 +  void HandleTouchEvent(SDL_Event& event);
++  void CancelActiveTouches();
 @@ -85,0 +86,4 @@
 +  // SDL touch IDs are 64-bit and scoped to a touch device. Map the pair to
 +  // the 32-bit pointer IDs used by the UI event abstraction.
@@ -16,11 +17,26 @@ diff --git a/src/ui/window_sdl.cpp b/src/ui/window_sdl.cpp
 index 2251429b7f5c0791262a6d3a866bf039c952b1d0..0000000000000000000000000000000000000000 100644
 --- a/src/ui/window_sdl.cpp
 +++ b/src/ui/window_sdl.cpp
-@@ -1,0 +1,1 @@
-+#include <algorithm>
 @@ -218,0 +219,1 @@
++  CancelActiveTouches();
+@@ -590,0 +591,89 @@
++void WindowSDL::CancelActiveTouches() {
++  if (touch_pointer_ids_.empty()) {
++    return;
++  }
++  auto active_touches = std::move(touch_pointer_ids_);
 +  touch_pointer_ids_.clear();
-@@ -590,0 +591,73 @@
++  WindowDestructionReceiver destruction_receiver(this);
++  for (const auto& [key, pointer_id] : active_touches) {
++    (void)key;
++    TouchEvent touch(this, pointer_id, TouchEvent::Action::kCancel, 0.0f, 0.0f);
++    OnTouchEvent(touch, destruction_receiver);
++    if (destruction_receiver.IsWindowDestroyed()) {
++      return;
++    }
++  }
++}
++
 +void WindowSDL::HandleTouchEvent(SDL_Event& event) {
 +  if (!sdl_window_) {
 +    return;
